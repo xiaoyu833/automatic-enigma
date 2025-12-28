@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>青春表白墙</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f0f8ff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #e63946;
+            margin-bottom: 30px;
+        }
+
+        .post-form {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .post-form input,
+        .post-form textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .post-form textarea {
+            height: 100px;
+            resize: none;
+        }
+
+        .post-form button {
+            background-color: #e63946;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .post-form button:hover {
+            background-color: #c1121f;
+        }
+
+        .posts {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .post-card {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .post-card h3 {
+            color: #e63946;
+            margin-bottom: 10px;
+        }
+
+        .post-card .post-content {
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ddd;
+        }
+
+        .post-card .post-time {
+            font-size: 14px;
+            color: #999;
+            margin-bottom: 15px;
+        }
+
+        .comment-form input {
+            width: 70%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+
+        .comment-form button {
+            background-color: #457b9d;
+            color: #fff;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .comment-form button:hover {
+            background-color: #1d3557;
+        }
+
+        .comments {
+            margin-top: 15px;
+            padding-left: 10px;
+        }
+
+        .comment-item {
+            background-color: #f8f9fa;
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✨ 青春表白墙 ✨</h1>
+
+        <!-- 发布表白表单 -->
+        <div class="post-form">
+            <input type="text" id="post-title" placeholder="表白标题（比如：致我暗恋的同桌）">
+            <textarea id="post-content" placeholder="写下你的心里话..."></textarea>
+            <button onclick="publishPost()">发布表白</button>
+        </div>
+
+        <!-- 表白帖列表 -->
+        <div class="posts" id="posts-container"></div>
+    </div>
+
+    <script>
+        // 页面加载时渲染所有帖子
+        window.onload = renderPosts;
+
+        // 发布表白帖
+        function publishPost() {
+            const title = document.getElementById('post-title').value.trim();
+            const content = document.getElementById('post-content').value.trim();
+
+            if (!title || !content) {
+                alert('标题和内容都不能为空哦！');
+                return;
+            }
+
+            // 构造帖子数据
+            const post = {
+                id: Date.now(), // 用时间戳作为唯一ID
+                title: title,
+                content: content,
+                time: new Date().toLocaleString(),
+                comments: []
+            };
+
+            // 获取本地存储的帖子列表，没有则创建空数组
+            let posts = JSON.parse(localStorage.getItem('lovePosts')) || [];
+            posts.unshift(post); // 新帖子放在最前面
+            localStorage.setItem('lovePosts', JSON.stringify(posts));
+
+            // 清空表单
+            document.getElementById('post-title').value = '';
+            document.getElementById('post-content').value = '';
+
+            // 重新渲染帖子
+            renderPosts();
+        }
+
+        // 渲染所有帖子
+        function renderPosts() {
+            const container = document.getElementById('posts-container');
+            let posts = JSON.parse(localStorage.getItem('lovePosts')) || [];
+
+            if (posts.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#999;">还没有表白哦，快来发布第一条吧～</p>';
+                return;
+            }
+
+            // 遍历帖子生成HTML
+            container.innerHTML = posts.map(post => `
+                <div class="post-card" data-id="${post.id}">
+                    <h3>${post.title}</h3>
+                    <div class="post-content">${post.content}</div>
+                    <div class="post-time">发布时间：${post.time}</div>
+                    
+                    <div class="comment-form">
+                        <input type="text" placeholder="写下你的评论..." class="comment-input">
+                        <button onclick="addComment(${post.id})">评论</button>
+                    </div>
+
+                    <div class="comments">
+                        ${post.comments.length === 0 
+                            ? '<p style="color:#999; font-size:14px;">暂无评论</p>' 
+                            : post.comments.map(comment => `
+                                <div class="comment-item">${comment}</div>
+                              `).join('')
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 添加评论
+        function addComment(postId) {
+            const input = document.querySelector(`.post-card[data-id="${postId}"] .comment-input`);
+            const commentText = input.value.trim();
+
+            if (!commentText) {
+                alert('评论内容不能为空哦！');
+                return;
+            }
+
+            // 获取帖子列表
+            let posts = JSON.parse(localStorage.getItem('lovePosts')) || [];
+            // 找到对应帖子
+            const targetPost = posts.find(post => post.id === postId);
+            if (targetPost) {
+                targetPost.comments.push(commentText);
+                localStorage.setItem('lovePosts', JSON.stringify(posts));
+                input.value = ''; // 清空评论输入框
+                renderPosts(); // 重新渲染
+            }
+        }
+    </script>
+</body>
+</html>
